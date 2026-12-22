@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xgo NoModem Lab — v1000.0</title>
+<meta name="description" content="Original educational simulator by Xgo: how a $5 ESP32-S3 Wi-Fi chip can be turned into a software-defined 4G phone concept — simulated phone UI, I/Q waveform, demo LTE cell scan, 4ms timing, SoftSIM explainer. Simulator only, lab-only, no real cellular.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#07090d;--panel:#0e141c;--panel2:#14202e;--line:#24384d;--accent:#35d3ff;--accent2:#8be9ff;--text:#eaf4fb;--muted:#9db4c6;--amber:#ffb020;--red:#ff5a5a;--green:#2ee66b;--fs:15px}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs);line-height:1.55;padding-left:64px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 30px}
+header{padding:22px 0 8px;text-align:center}
+.logo{font-size:clamp(22px,7vw,40px);font-weight:800;letter-spacing:1px;color:var(--accent);text-shadow:0 0 18px rgba(53,211,255,.35)}
+.logo span{color:var(--text)}
+.tag{color:var(--muted);font-size:13px;margin-top:4px}
+.badge{display:inline-block;margin-top:10px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent2);border-radius:999px;font-size:12px;letter-spacing:1px}
+.rail{position:fixed;left:0;top:0;bottom:0;width:56px;background:#05070a;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;overflow-y:auto;z-index:10}
+.rail button{width:44px;height:44px;flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;font-size:19px;cursor:pointer}
+.rail button.on{border-color:var(--accent);color:var(--accent2);background:var(--panel2)}
+.page{display:none}.page.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.card h2{font-size:18px;color:var(--accent2);margin-bottom:6px}
+.card h3{font-size:15px;margin:16px 0 4px;color:var(--accent)}
+.card p,.card li{color:#d9e8f2}
+ul,ol{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.muted{color:var(--muted);font-size:13px}
+.warn{border-left:4px solid var(--amber);background:rgba(255,176,32,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.bad{border-left:4px solid var(--red);background:rgba(255,90,90,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.good{border-left:4px solid var(--green);background:rgba(46,230,107,.08);padding:10px 12px;border-radius:8px;margin:12px 0}
+.btn{display:inline-block;background:var(--panel2);border:1px solid var(--accent);color:var(--accent2);border-radius:10px;padding:9px 14px;margin:6px 6px 6px 0;cursor:pointer;font:inherit;font-size:14px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+canvas{width:100%;height:auto;background:#04070b;border:1px solid var(--line);border-radius:12px;display:block;margin:12px 0}
+label{display:block;margin:12px 0 4px;color:var(--muted);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=text],input[type=number],select{width:100%;background:#04070b;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:inherit;margin:4px 0 10px}
+.bar{height:14px;background:#04070b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0;transition:width .3s}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.stat{background:#04070b;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--accent2)}
+.phone{max-width:300px;margin:14px auto;background:#0a0f16;border:2px solid var(--line);border-radius:32px;padding:16px 14px 20px}
+.phone .notch{width:90px;height:6px;background:var(--line);border-radius:99px;margin:0 auto 12px}
+.phone .status{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.phone .clock{font-size:38px;text-align:center;margin:16px 0 2px}
+.phone .carrier{text-align:center;color:var(--accent2);font-size:13px;min-height:20px}
+.dial{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.dial button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:50%;width:56px;height:56px;margin:0 auto;font:inherit;font-size:18px;cursor:pointer}
+.chip{max-width:340px;margin:14px auto;text-align:center}
+.chipbox{border:2px solid var(--accent);border-radius:14px;padding:22px 10px;background:#0a121c;position:relative}
+.pins{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:2px;padding:2px 6px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+th{color:var(--accent2)}
+.check{display:flex;gap:10px;align-items:flex-start;background:#04070b;border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer}
+.check input{margin-top:3px;accent-color:var(--green);width:18px;height:18px;flex:0 0 auto}
+.qopt{display:block;width:100%;text-align:left;background:#04070b;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer;font:inherit}
+.qopt.right{border-color:var(--green);color:var(--green)}
+.qopt.wrong{border-color:var(--red);color:var(--red)}
+.term{background:#04070b;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;font-size:12.5px;white-space:pre-wrap;word-break:break-word;min-height:120px;max-height:300px;overflow-y:auto}
+.term .c{color:var(--accent)} .term .g{color:var(--green)} .term .a{color:var(--amber)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 10px}
+@media print{.rail,header .badge,.btn{display:none}body{padding-left:0;background:#fff;color:#000}.card{border-color:#999;background:#fff}.card p,.card li{color:#000}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Pages">
+<button data-page="home" class="on" title="Home">⌂</button>
+<button data-page="phone" title="Phone">📱</button>
+<button data-page="chip" title="ESP32-S3 chip">▣</button>
+<button data-page="iq" title="I/Q waveform">∿</button>
+<button data-page="scan" title="Cell scan">📶</button>
+<button data-page="timing" title="4ms timing">⏱</button>
+<button data-page="softsim" title="SoftSIM">💳</button>
+<button data-page="legal" title="Legal checklist">⚖</button>
+<button data-page="quiz" title="Quiz">?</button>
+<button data-page="report" title="Report">🖨</button>
+<button data-page="settings" title="Settings">⚙</button>
+</nav>
+<div class="wrap">
+<header>
+<div class="logo">XGO <span>NOMODEM LAB</span></div>
+<div class="tag">A $5 Wi-Fi chip, turned into a software-defined 4G phone — in simulation</div>
+<div class="badge">v1000.0 • SIMULATOR ONLY • LAB-ONLY</div>
+</header>
+
+<section class="page on" id="page-home">
+<div class="card"><h2>What is this?</h2>
+<p>Normally a phone needs a separate <b>modem chip</b> to talk to 4G towers. The NoModem idea skips it: an <b>ESP32-S3</b> Wi-Fi chip (about $5) is pushed to expose <b>raw radio samples (I/Q)</b>, and software does the whole 4G LTE job itself — finding towers, timing transmissions to the millisecond, and proving identity with a <b>SoftSIM</b> instead of a plastic SIM card.</p>
+<div class="warn"><b>Honest demo limits:</b> this is an <b>educational simulator</b>. It does not connect to any real network, has no LTE stack, no SoftSIM authentication, no radio hardware access, and makes no network calls. Every tower, signal and call here is fake demo data.</div>
+<h3>The four hard problems</h3>
+<ol>
+<li><b>Raw radio:</b> get I/Q samples out of a chip designed only for Wi-Fi.</li>
+<li><b>Cell scan:</b> find and decode LTE towers, receive-only.</li>
+<li><b>4ms timing:</b> LTE expects uplink replies within about 4 milliseconds — brutal for software.</li>
+<li><b>SoftSIM:</b> do SIM identity/crypto in software, no plastic card.</li>
+</ol>
+<button class="btn" data-go="phone">Try the simulated phone →</button>
+<button class="btn ghost" data-go="legal">Read the legal rules first</button>
+</div>
+</section>
+
+<section class="page" id="page-phone">
+<div class="card"><h2>Simulated phone</h2>
+<p class="muted">Demo only — this phone cannot call anyone. It shows what the NoModem software stack would have to do.</p>
+<div class="phone">
+<div class="notch"></div>
+<div class="status"><span id="phSignal">○○○○○ No service</span><span>ESP32-S3</span><span>🔋 87%</span></div>
+<div class="clock" id="phClock">--:--</div>
+<div class="carrier" id="phCarrier">Searching for demo cells…</div>
+<input type="text" id="phNumber" placeholder="Dial a demo number" aria-label="Demo number">
+<div class="dial" id="dialPad"></div>
+<div class="row">
+<button class="btn" id="phCall">📞 Demo call</button>
+<button class="btn ghost" id="phHang">Hang up</button>
+</div>
+</div>
+<div class="term" id="phLog"><span class="c">[sim]</span> NoModem stack idle. Press “Demo call”.</div>
+</div>
+</section>
+
+<section class="page" id="page-chip">
+<div class="card"><h2>The ESP32-S3 chip</h2>
+<div class="chip">
+<div class="pins"><span>||||||||||||</span></div>
+<div class="chipbox"><b style="font-size:20px;color:var(--accent2)">ESP32-S3</b><br><span class="muted">Wi-Fi + Bluetooth LE • dual-core<br>~$5 • no cellular modem inside</span><br><br><span style="color:var(--green)">radio → raw I/Q samples → software LTE</span></div>
+<div class="pins"><span>||||||||||||</span></div>
+</div>
+<p>The trick is <b>esp-sdr</b> style access: instead of letting the chip decode Wi-Fi for you, software grabs the <b>raw radio waveform</b> and decodes something else entirely — LTE. The chip was never designed for this, which is why timing and sample rate are such a fight.</p>
+<div class="row">
+<div class="stat"><b>2.4 GHz</b>Wi-Fi radio band</div>
+<div class="stat"><b>$5</b>approx. chip cost</div>
+<div class="stat"><b>0</b>modem chips</div>
+</div>
+<button class="btn" data-go="iq">See the raw I/Q samples →</button>
+</div>
+</section>
+
+<section class="page" id="page-iq">
+<div class="card"><h2>I/Q raw samples</h2>
+<p>Radio waves become numbers: <b>I</b> (in-phase) and <b>Q</b> (quadrature, 90° shifted). Together they describe the wave at every instant. Dots = samples, like the esp-sdr diagram.</p>
+<canvas id="iqCanvas" width="640" height="300" aria-label="Simulated I Q waveform"></canvas>
+<label>Frequency <span id="fqVal"></span></label><input type="range" id="fq" min="1" max="10" value="3">
+<label>Amplitude <span id="ampVal"></span></label><input type="range" id="amp" min="10" max="100" value="70">
+<label>Noise <span id="noiseVal"></span></label><input type="range" id="noise" min="0" max="60" value="8">
+<div class="row">
+<div class="stat"><b id="snrVal">—</b>signal-to-noise (demo)</div>
+<div class="stat"><b id="sampVal">—</b>samples shown</div>
+</div>
+<button class="btn" id="iqPause">Pause</button>
+<button class="btn ghost" id="iqReset">Reset waveform</button>
+</div>
+</section>
+
+<section class="page" id="page-scan">
+<div class="card"><h2>LTE cell scan (simulated)</h2>
+<p>First job of any phone: listen for towers. Real NoModem scanning is <b>receive-only</b>. Here every tower is <b>fake demo data</b> — no real cells are detected.</p>
+<button class="btn" id="scanBtn">📶 Run demo scan</button>
+<div class="bar"><i id="scanBar"></i></div>
+<table><thead><tr><th>Demo cell</th><th>Band</th><th>Signal</th><th>Note</th></tr></thead><tbody id="scanBody"><tr><td colspan="4" class="muted">No scan yet.</td></tr></tbody></table>
+<div class="warn">Receive-only listening to broadcast signals is very different from transmitting. Never transmit on cellular bands without authorisation — see Legal.</div>
+</div>
+</section>
+
+<section class="page" id="page-timing">
+<div class="card"><h2>The 4ms timing problem</h2>
+<p>In LTE, when the tower grants you an uplink slot, your reply is expected about <b>4 milliseconds</b> later. A normal modem does this in dedicated hardware. In software on a $5 chip, every delay counts.</p>
+<canvas id="timeCanvas" width="640" height="220" aria-label="4 millisecond timing visualiser"></canvas>
+<label>Your software delay (ms) <span id="delayVal"></span></label>
+<input type="range" id="delay" min="0" max="80" value="25">
+<div class="bar"><i id="delayBar"></i></div>
+<p id="delayMsg"></p>
+<button class="btn" id="timeRun">▶ Run timing demo</button>
+</div>
+</section>
+
+<section class="page" id="page-softsim">
+<div class="card"><h2>SoftSIM explainer</h2>
+<p>A plastic SIM is a tiny secure computer holding your subscriber identity and secret keys. A <b>SoftSIM</b> does that job in software: when the network sends a challenge, the software computes the correct response to prove “I am this subscriber”.</p>
+<ol>
+<li>Network sends a random challenge (demo).</li>
+<li>SoftSIM mixes the challenge with its secret key.</li>
+<li>Response goes back; network checks it matches.</li>
+<li>If yes, the session keys are derived and traffic is encrypted.</li>
+</ol>
+<button class="btn" id="simBtn">Run demo challenge</button>
+<div class="term" id="simLog"><span class="c">[sim]</span> SoftSIM idle. Demo keys only — no real authentication.</div>
+<div class="bad"><b>Never</b> clone, copy or impersonate someone else's SIM or identity. This demo uses made-up keys and cannot authenticate to any carrier.</div>
+</div>
+</section>
+
+<section class="page" id="page-legal">
+<div class="card"><h2>Legal / lab-only checklist</h2>
+<p>Australia, plain English. Tick each one to show you understand — this is education, not legal advice.</p>
+<div id="legalList"></div>
+<div class="bar"><i id="legalBar"></i></div>
+<p id="legalMsg" class="muted"></p>
+</div>
+</section>
+
+<section class="page" id="page-quiz">
+<div class="card"><h2>Quiz</h2><div id="quizBox"></div>
+<p id="quizScore" class="muted"></p>
+<button class="btn ghost" id="quizReset">Reset quiz</button>
+</div>
+</section>
+
+<section class="page" id="page-report">
+<div class="card"><h2>Report</h2><div id="reportBox"></div>
+<button class="btn" id="printBtn">🖨 Print report</button>
+</div>
+</section>
+
+<section class="page" id="page-settings">
+<div class="card"><h2>Settings</h2>
+<label>Text size</label>
+<select id="setFs"><option value="14">Small</option><option value="15" selected>Normal</option><option value="17">Large</option></select>
+<label>Animation speed</label>
+<select id="setSpeed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+<button class="btn ghost" id="setReset">Reset everything</button>
+<p class="muted">Settings stay in this page only. No accounts, no tracking, no network calls.</p>
+</div>
+</section>
+
+<footer>© 2026 Joel Garland / Xgo — All Rights Reserved.<br>Xgo NoModem Lab v1000.0 • Educational simulator only • Not affiliated with Espressif or any carrier</footer>
+</div>
+<script>
+"use strict";
+var state={page:"home",paused:false,speed:1,quiz:{},legal:{},scanned:false,called:false,simDone:false};
+function $(id){return document.getElementById(id)}
+function go(p){state.page=p;document.querySelectorAll(".page").forEach(function(s){s.classList.toggle("on",s.id==="page-"+p)});document.querySelectorAll(".rail button").forEach(function(b){b.classList.toggle("on",b.dataset.page===p)});window.scrollTo(0,0);if(p==="report")renderReport()}
+document.querySelectorAll(".rail button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.page)})});
+document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
+
+/* phone */
+var dial=$("dialPad");
+"123456789*0#".split("").forEach(function(k){var b=document.createElement("button");b.textContent=k;b.addEventListener("click",function(){$("phNumber").value+=k});dial.appendChild(b)});
+function clock(){var d=new Date();$("phClock").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+clock();setInterval(clock,20000);
+function log(id,html){$(id).innerHTML+= "\n"+html;$(id).scrollTop=$(id).scrollHeight}
+$("phCall").addEventListener("click",function(){
+ state.called=true;var n=$("phNumber").value||"demo number";
+ $("phSignal").textContent="●●●○○ Demo LTE";$("phCarrier").textContent="Xgo Demo Cell (fake)";
+ log("phLog",'<span class="c">[sim]</span> Scanning demo cells… found DEMO-CELL-01');
+ log("phLog",'<span class="c">[sim]</span> SoftSIM demo challenge… <span class="g">OK (made-up keys)</span>');
+ log("phLog",'<span class="c">[sim]</span> Uplink granted, reply in 3.8ms <span class="g">inside 4ms</span>');
+ log("phLog",'<span class="a">[sim]</span> “Calling” '+n.replace(/</g,"&lt;")+' — not a real call. Simulator only.');
+});
+$("phHang").addEventListener("click",function(){$("phCarrier").textContent="Searching for demo cells…";$("phSignal").textContent="○○○○○ No service";log("phLog",'<span class="c">[sim]</span> Hung up. Back to idle.')});
+
+/* I/Q waveform */
+var iq=$("iqCanvas"),ictx=iq.getContext("2d"),phase=0;
+function iqParams(){return{f:+$("fq").value,a:+$("amp").value,n:+$("noise").value}}
+function drawIQ(){
+ var p=iqParams();$("fqVal").textContent="= "+p.f+" cycles";$("ampVal").textContent="= "+p.a+"%";$("noiseVal").textContent="= "+p.n+"%";
+ var W=iq.width,H=iq.height,mid=H/2;ictx.clearRect(0,0,W,H);
+ ictx.strokeStyle="#24384d";ictx.beginPath();ictx.moveTo(0,mid);ictx.lineTo(W,mid);ictx.stroke();
+ [["#35d3ff",0,"I"],["#ffb020",Math.PI/2,"Q"]].forEach(function(cfg){
+  ictx.strokeStyle=cfg[0];ictx.fillStyle=cfg[0];ictx.lineWidth=2;ictx.beginPath();
+  for(var x=0;x<=W;x+=4){var t=x/W*Math.PI*2*p.f+phase+cfg[1];var y=mid-Math.sin(t)*(H*0.38)*(p.a/100)+(Math.random()-0.5)*p.n*1.2;if(x===0)ictx.moveTo(x,y);else ictx.lineTo(x,y)}
+  ictx.stroke();
+  for(var s=0;s<=40;s++){var x2=s/40*W,t2=x2/W*Math.PI*2*p.f+phase+cfg[1],y2=mid-Math.sin(t2)*(H*0.38)*(p.a/100);ictx.beginPath();ictx.arc(x2,y2,3,0,7);ictx.fill()}
+  ictx.font="16px monospace";ictx.fillText(cfg[2],10,cfg[2]==="I"?24:H-12);
+ });
+ var snr=p.n===0?"∞ (no noise)":(20*Math.log10(p.a/Math.max(p.n,1))).toFixed(1)+" dB";
+ $("snrVal").textContent=snr;$("sampVal").textContent="82";
+ if(!state.paused)phase+=0.03*state.speed;
+ requestAnimationFrame(drawIQ);
+}
+["fq","amp","noise"].forEach(function(id){$(id).addEventListener("input",drawIQ)});
+$("iqPause").addEventListener("click",function(){state.paused=!state.paused;this.textContent=state.paused?"Resume":"Pause"});
+$("iqReset").addEventListener("click",function(){$("fq").value=3;$("amp").value=70;$("noise").value=8;phase=0});
+
+/* scan */
+var cells=[["DEMO-CELL-01","Band 3 (demo)","-72 dBm","Strongest fake tower"],["DEMO-CELL-02","Band 28 (demo)","-89 dBm","Weak fake tower"],["DEMO-CELL-03","Band 7 (demo)","-97 dBm","Edge of demo coverage"],["LAB-CELL-X","Shielded lab (demo)","-65 dBm","The legal way to test"]];
+$("scanBtn").addEventListener("click",function(){
+ var i=0;$("scanBody").innerHTML="";$("scanBar").style.width="0";
+ var iv=setInterval(function(){i++;$("scanBar").style.width=(i/cells.length*100)+"%";
+  var c=cells[i-1];$("scanBody").innerHTML+="<tr><td>"+c[0]+"</td><td>"+c[1]+"</td><td>"+c[2]+"</td><td>"+c[3]+"</td></tr>";
+  if(i>=cells.length){clearInterval(iv);state.scanned=true;$("phCarrier").textContent="Xgo Demo Cell (fake)";$("phSignal").textContent="●●●○○ Demo LTE"}},450/state.speed);
+});
+
+/* timing */
+var tc=$("timeCanvas"),tctx=tc.getContext("2d"),tAnim=0;
+function delayMs(){return (+$("delay").value)/10}
+function drawTiming(progress){
+ var W=tc.width,H=tc.height;tctx.clearRect(0,0,W,H);
+ tctx.font="14px monospace";tctx.fillStyle="#9db4c6";
+ tctx.fillText("Tower grant",10,40);tctx.fillText("Your uplink reply due",10,H-24);
+ var x0=150,x1=W-60;
+ tctx.strokeStyle="#24384d";tctx.lineWidth=3;tctx.beginPath();tctx.moveTo(x0,70);tctx.lineTo(x1,70);tctx.stroke();
+ tctx.strokeStyle="#2ee66b";tctx.beginPath();tctx.moveTo(x0,70);tctx.lineTo(x0+(x1-x0)*Math.min(progress,1),70);tctx.stroke();
+ var due=x0+(x1-x0)*(4/8);
+ tctx.strokeStyle="#ff5a5a";tctx.setLineDash([6,5]);tctx.beginPath();tctx.moveTo(due,30);tctx.lineTo(due,H-40);tctx.stroke();tctx.setLineDash([]);
+ tctx.fillStyle="#ff5a5a";tctx.fillText("4ms deadline",due-40,24);
+ var mine=x0+(x1-x0)*(delayMs()/8);
+ tctx.fillStyle=delayMs()<=4?"#2ee66b":"#ffb020";tctx.beginPath();tctx.arc(Math.min(mine,x1),70,9,0,7);tctx.fill();
+ tctx.fillText("you: "+delayMs().toFixed(1)+"ms",Math.min(mine,x1)-30,105);
+}
+function delayUI(){var d=delayMs();$("delayVal").textContent="= "+d.toFixed(1)+"ms";$("delayBar").style.width=Math.min(d/8*100,100)+"%";
+ $("delayMsg").innerHTML=d<=4?'<span style="color:var(--green)">Inside the 4ms window — the tower accepts your uplink.</span>':'<span style="color:var(--amber)">Too slow — the tower has moved on. This is why NoModem timing is hard.</span>';
+ drawTiming(1)}
+$("delay").addEventListener("input",delayUI);
+$("timeRun").addEventListener("click",function(){var s=null;function step(ts){if(!s)s=ts;var p=(ts-s)/1200*state.speed;drawTiming(p);if(p<1)requestAnimationFrame(step);else delayUI()}requestAnimationFrame(step)});
+delayUI();
+
+/* SoftSIM */
+function fakeHash(s){var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))|0}return ("00000000"+(h>>>0).toString(16)).slice(-8)}
+$("simBtn").addEventListener("click",function(){
+ var chal=Math.random().toString(16).slice(2,10);
+ log("simLog",'<span class="c">[sim]</span> Network challenge: '+chal);
+ log("simLog",'<span class="c">[sim]</span> SoftSIM mixing demo key… response: '+fakeHash(chal+"demo-key"));
+ log("simLog",'<span class="g">[sim]</span> Network accepts (simulation). Session keys derived.');
+ state.simDone=true;
+});
+
+/* legal */
+var legalItems=[
+"No unauthorised cellular transmission — in Australia, transmitting on cellular bands needs proper authorisation/licensing (ACMA rules).",
+"Lab-only testing: use a shielded environment / authorised test setup, not public airwaves.",
+"No network impersonation: never pretend to be a carrier tower or another subscriber.",
+"No SIM cloning or identity theft: SoftSIM is for your own authorised identity only.",
+"Receive-only is different: listening to broadcasts is not the same as transmitting — know which you are doing.",
+"This app is a simulator: it cannot connect to Telstra, Optus, Vodafone or any real carrier."
+];
+var ll=$("legalList");
+legalItems.forEach(function(t,i){var d=document.createElement("label");d.className="check";d.innerHTML='<input type="checkbox" data-legal="'+i+'"><span>'+t+"</span>";ll.appendChild(d)});
+ll.addEventListener("change",function(e){state.legal[e.target.dataset.legal]=e.target.checked;legalUI()});
+function legalUI(){var n=Object.values(state.legal).filter(Boolean).length;$("legalBar").style.width=(n/legalItems.length*100)+"%";
+ $("legalMsg").textContent=n===legalItems.length?"All understood — lab-only, authorised, no impersonation.":n+" of "+legalItems.length+" understood."}
+legalUI();
+
+/* quiz */
+var quiz=[
+{q:"What replaces the modem chip in NoModem?",o:["A bigger antenna","Software on an ESP32-S3 using raw I/Q","A second SIM card"],a:1},
+{q:"What are I/Q samples?",o:["Raw radio waveform as numbers","Phone contacts","Battery readings"],a:0},
+{q:"How fast must the LTE uplink reply be?",o:["About 4 seconds","About 4 milliseconds","Whenever"],a:1},
+{q:"What does a SoftSIM do?",o:["Boosts signal","SIM identity/crypto in software","Charges the battery"],a:1},
+{q:"In Australia, transmitting on cellular bands without authorisation is…",o:["Fine if quiet","Not allowed — lab/authorised only","Encouraged"],a:1}
+];
+function renderQuiz(){var box=$("quizBox");box.innerHTML="";
+ quiz.forEach(function(item,qi){var d=document.createElement("div");d.innerHTML="<h3>"+(qi+1)+". "+item.q+"</h3>";
+  item.o.forEach(function(opt,oi){var b=document.createElement("button");b.className="qopt";b.textContent=opt;
+   if(state.quiz[qi]!==undefined){if(oi===item.a)b.classList.add("right");else if(oi===state.quiz[qi])b.classList.add("wrong")}
+   b.addEventListener("click",function(){state.quiz[qi]=oi;renderQuiz()});d.appendChild(b)});
+  box.appendChild(d)});
+ var done=Object.keys(state.quiz).length,score=quiz.filter(function(item,qi){return state.quiz[qi]===item.a}).length;
+ $("quizScore").textContent=done?("Score: "+score+" / "+quiz.length):"Pick an answer for each question.";
+}
+renderQuiz();
+$("quizReset").addEventListener("click",function(){state.quiz={};renderQuiz()});
+
+/* report */
+function renderReport(){
+ var score=quiz.filter(function(item,qi){return state.quiz[qi]===item.a}).length;
+ var legal=Object.values(state.legal).filter(Boolean).length;
+ $("reportBox").innerHTML="<table>"+
+ "<tr><th>Item</th><th>Result</th></tr>"+
+ "<tr><td>Demo cell scan run</td><td>"+(state.scanned?"Yes":"Not yet")+"</td></tr>"+
+ "<tr><td>Demo call tried</td><td>"+(state.called?"Yes":"Not yet")+"</td></tr>"+
+ "<tr><td>SoftSIM demo run</td><td>"+(state.simDone?"Yes":"Not yet")+"</td></tr>"+
+ "<tr><td>Uplink delay setting</td><td>"+delayMs().toFixed(1)+"ms ("+(delayMs()<=4?"inside":"outside")+" 4ms)</td></tr>"+
+ "<tr><td>Legal checklist</td><td>"+legal+" / "+legalItems.length+"</td></tr>"+
+ "<tr><td>Quiz score</td><td>"+score+" / "+quiz.length+"</td></tr></table>"+
+ '<p class="muted">Xgo NoModem Lab v1000.0 — educational simulator only. No real cellular connection was made.</p>';
+}
+$("printBtn").addEventListener("click",function(){renderReport();window.print()});
+
+/* settings */
+$("setFs").addEventListener("change",function(){document.documentElement.style.setProperty("--fs",this.value+"px")});
+$("setSpeed").addEventListener("change",function(){state.speed=+this.value});
+$("setReset").addEventListener("click",function(){state.quiz={};state.legal={};state.scanned=false;state.called=false;state.simDone=false;
+ document.querySelectorAll("[data-legal]").forEach(function(c){c.checked=false});legalUI();renderQuiz();
+ $("fq").value=3;$("amp").value=70;$("noise").value=8;$("delay").value=25;delayUI();go("home")});
+
+drawIQ();
+</script>
+</body>
+</html>
