@@ -63,21 +63,34 @@ th{color:var(--accent2)}
 .term .c{color:var(--accent)} .term .g{color:var(--green)} .term .a{color:var(--amber)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 10px}
 @media print{.rail,header .badge,.btn{display:none}body{padding-left:0;background:#fff;color:#000}.card{border-color:#999;background:#fff}.card p,.card li{color:#000}}
+
+/* New specifications v1000.0 (28 Dec 2026): phone-first, everything in line, no horizontal overflow at 390px */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,canvas,svg{max-width:100%;height:auto}
+table{max-width:100%}
+th,td{overflow-wrap:anywhere}
+input,select,textarea,button{max-width:100%}
+.card,.wrap,main,section{min-width:0}
+p,li,h1,h2,h3{overflow-wrap:break-word}
+.privacy-note{border:1px solid var(--line,var(--border,#333));border-left:4px solid var(--green,#2ee66b);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13px;text-align:left}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:420px){.card{padding:14px}table{font-size:12px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <nav class="rail" aria-label="Pages">
-<button data-page="home" class="on" title="Home">⌂</button>
-<button data-page="phone" title="Phone">📱</button>
-<button data-page="chip" title="ESP32-S3 chip">▣</button>
-<button data-page="iq" title="I/Q waveform">∿</button>
-<button data-page="scan" title="Cell scan">📶</button>
-<button data-page="timing" title="4ms timing">⏱</button>
-<button data-page="softsim" title="SoftSIM">💳</button>
-<button data-page="legal" title="Legal checklist">⚖</button>
-<button data-page="quiz" title="Quiz">?</button>
-<button data-page="report" title="Report">🖨</button>
-<button data-page="settings" title="Settings">⚙</button>
+<button type="button" data-page="home" class="on" title="Home" aria-label="Home" aria-current="page">⌂</button>
+<button type="button" data-page="phone" title="Phone" aria-label="Phone">📱</button>
+<button type="button" data-page="chip" title="ESP32-S3 chip" aria-label="ESP32-S3 chip">▣</button>
+<button type="button" data-page="iq" title="I/Q waveform" aria-label="I/Q waveform">∿</button>
+<button type="button" data-page="scan" title="Cell scan" aria-label="Cell scan">📶</button>
+<button type="button" data-page="timing" title="4ms timing" aria-label="4ms timing">⏱</button>
+<button type="button" data-page="softsim" title="SoftSIM" aria-label="SoftSIM">💳</button>
+<button type="button" data-page="legal" title="Legal checklist" aria-label="Legal checklist">⚖</button>
+<button type="button" data-page="quiz" title="Quiz" aria-label="Quiz">?</button>
+<button type="button" data-page="report" title="Report" aria-label="Report">🖨</button>
+<button type="button" data-page="settings" title="Settings" aria-label="Settings">⚙</button>
 </nav>
 <div class="wrap">
 <header>
@@ -85,6 +98,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 10px}
 <div class="tag">A $5 Wi-Fi chip, turned into a software-defined 4G phone — in simulation</div>
 <div class="badge">v1000.0 • SIMULATOR ONLY • LAB-ONLY</div>
 </header>
+<div class="privacy-note" role="note">🔒 <b>Local/offline-first privacy:</b> this single file makes no network calls and works offline after it loads. Anything you type or tick stays in this browser on this device — your data stays on this device. Simulator only: no real cellular connection, no carrier, no SIM authentication and no radio hardware access; every tower, signal and call is fake demo data.</div>
 
 <section class="page on" id="page-home">
 <div class="card"><h2>What is this?</h2>
@@ -230,7 +244,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 10px}
 "use strict";
 var state={page:"home",paused:false,speed:1,quiz:{},legal:{},scanned:false,called:false,simDone:false};
 function $(id){return document.getElementById(id)}
-function go(p){state.page=p;document.querySelectorAll(".page").forEach(function(s){s.classList.toggle("on",s.id==="page-"+p)});document.querySelectorAll(".rail button").forEach(function(b){b.classList.toggle("on",b.dataset.page===p)});window.scrollTo(0,0);if(p==="report")renderReport()}
+function go(p){state.page=p;document.querySelectorAll(".page").forEach(function(s){s.classList.toggle("on",s.id==="page-"+p)});document.querySelectorAll(".rail button").forEach(function(b){var on=b.dataset.page===p;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","page");if(b.scrollIntoView)b.scrollIntoView({block:"nearest"})}else b.removeAttribute("aria-current")});window.scrollTo(0,0);if(p==="report")renderReport()}
 document.querySelectorAll(".rail button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.page)})});
 document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
 

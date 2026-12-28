@@ -107,5 +107,15 @@ const widths = [...html.matchAll(/(?:^|[;{])\s*width:(\d+)px/g)].map(m => +m[1])
 ok("no fixed width >760", widths.every(w => w <= 760));
 ok("phone mock <=300", html.includes("max-width:300px"));
 
+const specReadme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+ok('spec v1000 privacy note',html.includes('Local/offline-first privacy'));
+ok('spec data stays on device',html.includes('data stays on this device'));
+ok('spec no-overflow guard',html.includes('overflow-x:hidden')&&html.includes('max-width:100%'));
+ok('spec focus visible',html.includes(':focus-visible'));
+ok('spec reduced motion',html.includes('prefers-reduced-motion'));
+ok('spec aria-current rail',html.includes('aria-current'));
+ok('spec README section',specReadme.includes('## New specifications v1000.0'));
+ok('spec README guide+promo',specReadme.includes('guide.png')&&specReadme.includes('promo.mp4'));
+ok('spec README permission rules',specReadme.includes('moelzy merges')&&specReadme.includes('All Rights Reserved'));
 console.log(`\n${pass}/${pass + fail} tests pass`);
 process.exit(fail ? 1 : 0);
