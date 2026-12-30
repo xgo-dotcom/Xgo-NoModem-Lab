@@ -8,11 +8,11 @@ function ok(name, cond) { if (cond) { pass++; } else { fail++; console.log("FAIL
 function has(name, s) { ok(name, html.includes(s)); }
 
 // files
-["index.html","README.md","test.js","LICENSE","CODEOWNERS","CONTRIBUTING.md","BRANCH-PROTECTION.md","CODE_OF_CONDUCT.md"]
+["index.html","README.md","test.js","LICENSE","CODEOWNERS","CONTRIBUTING.md","BRANCH-PROTECTION.md","CODE_OF_CONDUCT.md", ".gitignore", "SECURITY.md","SUPPORT.md"]
   .forEach(f => ok("file exists " + f, fs.existsSync(path.join(dir, f))));
 const lic = fs.readFileSync(path.join(dir, "LICENSE"), "utf8");
 ok("LICENSE All Rights Reserved", lic.includes("All Rights Reserved") && lic.includes("Joel Garland / Xgo"));
-ok("CODEOWNERS Joel", fs.readFileSync(path.join(dir, "CODEOWNERS"), "utf8").includes("@mrj101-dotcom"));
+ok("CODEOWNERS Joel", fs.readFileSync(path.join(dir, "CODEOWNERS"), "utf8").includes("@xgo-dotcom"));
 const contrib = fs.readFileSync(path.join(dir, "CONTRIBUTING.md"), "utf8");
 ok("CONTRIBUTING ask-first", /ask/i.test(contrib) && /pull request/i.test(contrib));
 
@@ -98,7 +98,7 @@ ok("script balanced", (html.match(/<script>/g)||[]).length === (html.match(/<\/s
 ok("html closed", html.trim().endsWith("</html>"));
 ok("no TODO", !html.includes("TODO"));
 ok("size sane >15k", html.length > 15000);
-ok("size sane <80k", html.length < 80000);
+ok("size sane <140k with v4 hero", html.length < 140000);
 
 // quiz / legal content counts (in source)
 ok("5 quiz questions", (html.match(/\{q:"/g) || []).length === 5);
